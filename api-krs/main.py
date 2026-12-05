@@ -22,6 +22,11 @@ def beranda():
     return {"pesan": "API KRS berjalan"}
 
 
+@app.get("/halo/{nama}")
+def halo(nama: str):
+    return {"pesan": f"Halo, {nama}! Selamat datang di API KRS."}
+
+
 @app.get("/matkul")
 def daftar(sks: int | None = None, batas: int = 6):
     hasil = [m for m in DATA if sks is None or m["sks"] == sks]
