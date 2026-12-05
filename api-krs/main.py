@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="API KRS")
@@ -28,4 +28,9 @@ def daftar(sks: int | None = None, batas: int = 6):
     return hasil[:batas]
 
 
-# TODO 2: Buat endpoint GET /matkul/{kode} yang membalas 404 bila tidak ada
+@app.get("/matkul/{kode}")
+def detail(kode: str):
+    for m in DATA:
+        if m["kode"] == kode:
+            return m
+    raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
