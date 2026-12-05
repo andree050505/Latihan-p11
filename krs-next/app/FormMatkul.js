@@ -9,6 +9,7 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
   const [nama, setNama] = useState("");
   const [sks, setSks] = useState("");
   const [galat, setGalat] = useState(null);
+  const [galatKolom, setGalatKolom] = useState({});
   const [pesan, setPesan] = useState(null);
 
   useEffect(() => {
@@ -17,17 +18,31 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
       setNama(editData.nama);
       setSks(String(editData.sks));
       setGalat(null);
+      setGalatKolom({});
       setPesan(null);
     } else {
       setKode("");
       setNama("");
       setSks("");
+      setGalatKolom({});
     }
   }, [editData]);
+
+  function ubahKolom(kolom, setter, value) {
+    setter(value);
+    if (galatKolom[kolom]) {
+      setGalatKolom((prev) => {
+        const salinan = { ...prev };
+        delete salinan[kolom];
+        return salinan;
+      });
+    }
+  }
 
   async function kirim(e) {
     e.preventDefault();
     setGalat(null);
+    setGalatKolom({});
     setPesan(null);
 
     const nilaiSks = sks.trim() !== "" && !Number.isNaN(Number(sks)) ? Number(sks) : sks;
@@ -46,13 +61,25 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
 
       if (res.status === 422) {
         const { detail } = await res.json();
-        setGalat(detail[0].msg);
+        const errorPerKolom = {};
+        if (Array.isArray(detail)) {
+          for (const item of detail) {
+            const kolom = item.loc?.[item.loc.length - 1];
+            if (kolom && !errorPerKolom[kolom]) {
+              errorPerKolom[kolom] = item.msg;
+            }
+          }
+        }
+        setGalatKolom(errorPerKolom);
+        setGalat("Validasi gagal (422). Periksa pesan kesalahan pada kolom terkait.");
         return;
       }
 
       if (res.status === 409) {
         const err = await res.json();
-        setGalat(err.detail || "Kode mata kuliah sudah ada.");
+        const pesanDuplikat = err.detail || "Kode mata kuliah sudah ada.";
+        setGalatKolom({ kode: pesanDuplikat });
+        setGalat(pesanDuplikat);
         return;
       }
 
@@ -88,9 +115,10 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
           id="kode"
           type="text"
           value={kode}
-          onChange={(e) => setKode(e.target.value)}
+          onChange={(e) => ubahKolom("kode", setKode, e.target.value)}
           placeholder="Contoh: IF25-22014"
         />
+        {galatKolom.kode && <p className="field-error">{galatKolom.kode}</p>}
       </div>
 
       <div className="form-group">
@@ -99,9 +127,10 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
           id="nama"
           type="text"
           value={nama}
-          onChange={(e) => setNama(e.target.value)}
+          onChange={(e) => ubahKolom("nama", setNama, e.target.value)}
           placeholder="Minimal 3 karakter"
         />
+        {galatKolom.nama && <p className="field-error">{galatKolom.nama}</p>}
       </div>
 
       <div className="form-group">
@@ -110,9 +139,10 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
           id="sks"
           type="text"
           value={sks}
-          onChange={(e) => setSks(e.target.value)}
+          onChange={(e) => ubahKolom("sks", setSks, e.target.value)}
           placeholder="1 sampai 6"
         />
+        {galatKolom.sks && <p className="field-error">{galatKolom.sks}</p>}
       </div>
 
       <div className="actions">
@@ -126,6 +156,7 @@ export default function FormMatkul({ onBerhasil, editData, onBatalEdit }) {
             onClick={() => {
               onBatalEdit?.();
               setGalat(null);
+              setGalatKolom({});
               setPesan(null);
             }}
           >
