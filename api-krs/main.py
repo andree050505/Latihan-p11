@@ -61,3 +61,20 @@ def tambah(m: MatkulIn):
     baru = {"id": next_id, **m.model_dump()}
     DATA.append(baru)
     return baru
+
+
+@app.put("/matkul/{kode}", response_model=MatkulOut)
+def ubah(kode: str, m: MatkulIn):
+    target = None
+    for item in DATA:
+        if item["kode"] == kode:
+            target = item
+            break
+    if target is None:
+        raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
+    if m.kode != kode and any(item["kode"] == m.kode for item in DATA):
+        raise HTTPException(status_code=409, detail="Kode mata kuliah sudah digunakan")
+    target["kode"] = m.kode
+    target["nama"] = m.nama
+    target["sks"] = m.sks
+    return target
