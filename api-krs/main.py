@@ -22,5 +22,10 @@ def beranda():
     return {"pesan": "API KRS berjalan"}
 
 
-# TODO 1: Buat endpoint GET /matkul dengan query sks opsional dan batas bawaan 5 + A (A = 1 -> 6)
+@app.get("/matkul")
+def daftar(sks: int | None = None, batas: int = 6):
+    hasil = [m for m in DATA if sks is None or m["sks"] == sks]
+    return hasil[:batas]
+
+
 # TODO 2: Buat endpoint GET /matkul/{kode} yang membalas 404 bila tidak ada
