@@ -51,3 +51,13 @@ def detail(kode: str):
         if m["kode"] == kode:
             return m
     raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
+
+
+@app.post("/matkul", response_model=MatkulOut, status_code=201)
+def tambah(m: MatkulIn):
+    if any(item["kode"] == m.kode for item in DATA):
+        raise HTTPException(status_code=409, detail="Kode mata kuliah sudah ada")
+    next_id = max((item["id"] for item in DATA), default=0) + 1
+    baru = {"id": next_id, **m.model_dump()}
+    DATA.append(baru)
+    return baru
